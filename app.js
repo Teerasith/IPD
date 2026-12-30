@@ -1,3 +1,5 @@
+Chart.defaults.font.family = "'Noto Sans Thai', sans-serif";
+Chart.defaults.color = '#64748b';
 const today = new Date();
 const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
 document.getElementById('startDate').valueAsDate = firstDay;
