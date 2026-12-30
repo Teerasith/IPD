@@ -4,206 +4,255 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IPD Dashboard สรุปข้อมูลผู้ป่วยใน รพ.โนนสัง</title>
-  <link rel="stylesheet" href="https://googleapis.com">
-  <script src="https://tailwindcss.com"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://unpkg.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] },
-          colors: {
-            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e' }
-          }
-        }
-      }
-    }
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background-color: #f8fafc; color: #1e293b; }
-    .card-hover { transition: all 0.2s ease; }
-    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(13, 148, 136, 0.1); }
+    :root {
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-50: #f0fdfa;
+      --blue-600: #2563eb;
+      --amber-600: #d97706;
+      --indigo-600: #4f46e5;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--teal-700), var(--teal-600));
+      color: #fff;
+      padding: 18px 24px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner, main {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .subtitle { font-size: 12px; opacity: 0.85; letter-spacing: 0.5px; text-transform: uppercase; }
+    h1 { font-size: 22px; font-weight: 700; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-white { background: #fff; color: var(--teal-700); }
+    .btn-white:hover { background: var(--teal-50); }
+    .btn-primary { background: var(--teal-600); color: #fff; }
+    .btn-primary:hover { background: var(--teal-700); }
+    .btn-light { background: #e2e8f0; color: #334155; }
+    .btn-light:hover { background: #cbd5e1; }
+
+    main { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .filter-inputs { display: flex; flex-wrap: wrap; gap: 16px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #f8fafc;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card { transition: transform 0.2s; }
+    .kpi-card:hover { transform: translateY(-3px); }
+    .kpi-title { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 32px; font-weight: 700; margin: 8px 0; color: #0f172a; }
+    .kpi-unit { font-size: 14px; font-weight: 400; color: var(--muted); }
+    .kpi-note { font-size: 12px; color: var(--muted); }
+    .pill-green {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      border-left: 4px solid var(--teal-600);
+      padding-left: 10px;
+      margin-bottom: 16px;
+    }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .chart-box-tall { position: relative; height: 340px; width: 100%; }
+    footer { text-align: center; padding: 16px; font-size: 12px; color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);
+    }
+    .target-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
   </style>
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body>
 
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-brand-700 via-brand-600 to-teal-600 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="bg-white/15 p-2.5 rounded-xl border border-white/20">
-          <i data-lucide="hospital" class="w-7 h-7 text-white"></i>
-        </div>
-        <div>
-          <span class="text-xs font-medium uppercase tracking-wider text-teal-100 block">IPD Dashboard for Executive</span>
-          <h1 class="text-xl sm:text-2xl font-bold">สรุปข้อมูลผู้ป่วยใน รพ.โนนสัง</h1>
-        </div>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="subtitle">IPD Dashboard for Executive</div>
+        <h1>🏥 สรุปข้อมูลผู้ป่วยใน รพ.โนนสัง</h1>
       </div>
-      <div class="flex items-center gap-3">
-        <span id="statusBadge" class="text-xs text-teal-100 bg-white/10 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5">
-          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> พร้อมใช้งาน
-        </span>
-        <button onclick="toggleModal(true)" class="inline-flex items-center gap-2 bg-white text-brand-700 hover:bg-teal-50 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-          <i data-lucide="target" class="w-4 h-4"></i> ดูเป้าหมายประจำเดือน
-        </button>
+      <div class="header-actions">
+        <span id="statusBadge" class="badge">● พร้อมใช้งาน</span>
+        <button class="btn btn-white" onclick="toggleModal(true)">🎯 ดูเป้าหมายประจำเดือน</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-
-    <!-- Filter Panel -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 max-w-2xl">
-        <div>
-          <label for="startDate" class="block text-xs font-semibold text-slate-500 mb-1.5">วันที่เริ่มต้น</label>
-          <input type="date" id="startDate" class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+  <main>
+    <!-- แถบตัวกรองวันที่ -->
+    <section class="card filter-bar">
+      <div class="filter-inputs">
+        <div class="field">
+          <label for="startDate">วันที่เริ่มต้น</label>
+          <input type="date" id="startDate" />
         </div>
-        <div>
-          <label for="endDate" class="block text-xs font-semibold text-slate-500 mb-1.5">วันที่สิ้นสุด</label>
-          <input type="date" id="endDate" class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <div class="field">
+          <label for="endDate">วันที่สิ้นสุด</label>
+          <input type="date" id="endDate" />
         </div>
       </div>
-      <div class="flex items-center gap-2.5">
-        <button onclick="resetFilter()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">ล้างค่า</button>
-        <button onclick="loadDashboardData()" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-          <i data-lucide="search" class="w-4 h-4"></i> ค้นหา
-        </button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-light" onclick="resetFilter()">ล้างค่า</button>
+        <button class="btn btn-primary" onclick="loadDashboardData()">🔍 ค้นหา</button>
       </div>
     </section>
 
-    <!-- KPI Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-        <div class="flex items-start justify-between">
-          <div>
-            <p class="text-sm font-medium text-slate-500">อัตราการครองเตียง</p>
-            <h2 id="kpiOccupancy" class="text-3xl font-bold text-slate-800 mt-2">0%</h2>
-          </div>
-          <div class="p-3 bg-teal-50 text-brand-600 rounded-xl"><i data-lucide="activity" class="w-6 h-6"></i></div>
-        </div>
-        <p class="mt-4 text-xs text-emerald-600 font-medium bg-emerald-50 inline-block px-2 py-0.5 rounded">เกณฑ์เป้าหมาย ≥ 80%</p>
+    <!-- การ์ดสรุป 4 ตัวชี้วัดหลัก -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-title">อัตราการครองเตียง</div>
+        <div class="kpi-value" id="kpiOccupancy">0%</div>
+        <div class="kpi-note"><span class="pill-green">เกณฑ์เป้าหมาย ≥ 80%</span></div>
       </div>
-
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-        <div class="flex items-start justify-between">
-          <div>
-            <p class="text-sm font-medium text-slate-500">วันนอนเฉลี่ย (ALOS)</p>
-            <div class="flex items-baseline gap-1.5 mt-2">
-              <h2 id="kpiAlos" class="text-3xl font-bold text-slate-800">0</h2>
-              <span class="text-sm text-slate-400">วัน</span>
-            </div>
-          </div>
-          <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="calendar-days" class="w-6 h-6"></i></div>
-        </div>
-        <p class="mt-4 text-xs text-slate-500">ระยะเวลานอนเฉลี่ยต่อราย</p>
+      <div class="card kpi-card">
+        <div class="kpi-title">วันนอนเฉลี่ย (ALOS)</div>
+        <div class="kpi-value"><span id="kpiAlos">0</span> <span class="kpi-unit">วัน</span></div>
+        <div class="kpi-note">ระยะเวลานอนเฉลี่ยต่อราย</div>
       </div>
-
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-        <div class="flex items-start justify-between">
-          <div>
-            <p class="text-sm font-medium text-slate-500">ผู้ป่วยในปัจจุบัน</p>
-            <div class="flex items-baseline gap-1.5 mt-2">
-              <h2 id="kpiPatients" class="text-3xl font-bold text-slate-800">0</h2>
-              <span class="text-sm text-slate-400">ราย</span>
-            </div>
-          </div>
-          <div class="p-3 bg-amber-50 text-amber-600 rounded-xl"><i data-lucide="users" class="w-6 h-6"></i></div>
-        </div>
-        <p class="mt-4 text-xs text-slate-500 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> กำลังรักษาตัวในหอผู้ป่วย</p>
+      <div class="card kpi-card">
+        <div class="kpi-title">ผู้ป่วยในปัจจุบัน</div>
+        <div class="kpi-value"><span id="kpiPatients">0</span> <span class="kpi-unit">ราย</span></div>
+        <div class="kpi-note">กำลังรักษาตัวในหอผู้ป่วย</div>
       </div>
-
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-        <div class="flex items-start justify-between">
-          <div>
-            <p class="text-sm font-medium text-slate-500">จำนวนเตียงทั้งหมด</p>
-            <div class="flex items-baseline gap-1.5 mt-2">
-              <h2 id="kpiBeds" class="text-3xl font-bold text-slate-800">0</h2>
-              <span class="text-sm text-slate-400">เตียง</span>
-            </div>
-          </div>
-          <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="bed-double" class="w-6 h-6"></i></div>
-        </div>
-        <p class="mt-4 text-xs text-slate-500">เตียงเปิดให้บริการจริง</p>
+      <div class="card kpi-card">
+        <div class="kpi-title">จำนวนเตียงทั้งหมด</div>
+        <div class="kpi-value"><span id="kpiBeds">0</span> <span class="kpi-unit">เตียง</span></div>
+        <div class="kpi-note">เตียงเปิดให้บริการจริง</div>
       </div>
     </section>
 
-    <!-- Charts Row 1 -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-base font-bold text-slate-800 border-l-4 border-brand-600 pl-2.5">จำนวนผู้ป่วยในแต่ละ Ward (ปัจจุบัน)</h3>
-          <span class="text-xs font-medium text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg">Real-time</span>
-        </div>
-        <div class="relative flex-1 min-h-[260px]">
-          <canvas id="wardChart"></canvas>
-        </div>
+    <!-- กราฟแถวที่ 1 -->
+    <section class="charts-row">
+      <div class="card">
+        <div class="section-title">จำนวนผู้ป่วยในแต่ละ Ward (ปัจจุบัน)</div>
+        <div class="chart-box"><canvas id="wardChart"></canvas></div>
       </div>
-
-      <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h3 class="text-base font-bold text-slate-800 border-l-4 border-blue-600 pl-2.5">ภาพรวมการรับใหม่ - จำหน่าย</h3>
-          <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500"></span> รับใหม่ (Admit)</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span> จำหน่าย (D/C)</span>
-          </div>
-        </div>
-        <div class="relative flex-1 min-h-[260px]">
-          <canvas id="admitChart"></canvas>
-        </div>
+      <div class="card">
+        <div class="section-title" style="border-color:#2563eb;">ภาพรวมการรับใหม่ - จำหน่าย</div>
+        <div class="chart-box"><canvas id="admitChart"></canvas></div>
       </div>
     </section>
 
-    <!-- Charts Row 2: Top 10 Diseases -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h3 class="text-base font-bold text-slate-800 border-l-4 border-amber-500 pl-2.5">10 อันดับโรคสูงสุด (IPD)</h3>
-        <span class="text-xs text-slate-500">เรียงตามจำนวนผู้ป่วยในสะสมในช่วงเวลาที่เลือก</span>
-      </div>
-      <div class="relative h-[320px] w-full">
-        <canvas id="diseaseChart"></canvas>
-      </div>
+    <!-- กราฟแถวที่ 2 -->
+    <section class="card">
+      <div class="section-title" style="border-color:#d97706;">10 อันดับโรคสูงสุด (IPD)</div>
+      <div class="chart-box-tall"><canvas id="diseaseChart"></canvas></div>
     </section>
-
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-    โรงพยาบาลโนนสัง (Non Sang Hospital) • IPD Dashboard for Executive
-  </footer>
+  <footer>โรงพยาบาลโนนสัง (Non Sang Hospital) • IPD Dashboard for Executive</footer>
 
-  <!-- Target Modal -->
-  <div id="targetModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h3 class="font-bold text-brand-700 text-lg flex items-center gap-2"><i data-lucide="target" class="w-5 h-5"></i> เป้าหมายตัวชี้วัดประจำเดือน</h3>
-        <button onclick="toggleModal(false)" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="py-4 space-y-3 text-sm">
-            <div class="flex justify-between p-3 bg-teal-50 rounded-xl">
-          <span>อัตราการครองเตียง</span>
-          <span class="font-bold text-brand-700">80% - 85%</span>
-        </div>
-        <div class="flex justify-between p-3 bg-blue-50 rounded-xl">
-          <span>วันนอนเฉลี่ย (ALOS)</span>
-          <span class="font-bold text-blue-700">ไม่เกิน 4.0 วัน</span>
-        </div>
-        <div class="flex justify-between p-3 bg-amber-50 rounded-xl">
-          <span>อัตราการกลับมารักษาซ้ำ</span>
-          <span class="font-bold text-amber-700">น้อยกว่า 5%</span>
-        </div>
-      </div>
-      <div class="pt-2 flex justify-end">
-        <button onclick="toggleModal(false)" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 py-2 rounded-xl cursor-pointer">
-          ปิดหน้าต่าง
-        </button>
+  <!-- หน้าต่างเป้าหมายประจำเดือน -->
+  <div id="targetModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin-bottom:16px; color:var(--teal-700);">🎯 เป้าหมายตัวชี้วัดประจำเดือน</h3>
+      <div class="target-row"><span>อัตราการครองเตียง</span><strong>80% - 85%</strong></div>
+      <div class="target-row"><span>วันนอนเฉลี่ย (ALOS)</span><strong>≤ 4.0 วัน</strong></div>
+      <div class="target-row"><span>อัตราการกลับมารักษาซ้ำ</span><strong>&lt; 5%</strong></div>
+      <div style="text-align:right; margin-top:16px;">
+        <button class="btn btn-primary" onclick="toggleModal(false)">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
 
-  <!-- เชื่อมต่อไฟล์ JavaScript -->
   <script src="app.js"></script>
 </body>
 </html>
