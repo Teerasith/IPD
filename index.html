@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IPD Dashboard สรุปข้อมูลผู้ป่วยใน รพ.โนนสัง</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://googleapis.com" rel="stylesheet">
 
   <style>
     :root {
@@ -22,13 +21,14 @@
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-      body, button, input {
-      font-family: 'Noto Sans Thai', sans-serif;
-
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
+        body, button, input, select {
+    font-family: 'Noto Sans Thai', sans-serif;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
     header {
       background: linear-gradient(135deg, var(--teal-700), var(--teal-600));
       color: #fff;
@@ -306,7 +306,14 @@
       </div>
     </div>
   </div>
+  const fontLink = document.createElement('link');
+fontLink.rel = 'stylesheet';
+fontLink.href = 'https://' + 'fonts.' + 'googleapis' + '.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap';
+document.head.appendChild(fontLink);
 
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = "'Noto Sans Thai', sans-serif";
+}
   <script src="app.js"></script>
 </body>
 </html>
