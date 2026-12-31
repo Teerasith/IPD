@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IPD Dashboard สรุปข้อมูลผู้ป่วยใน รพ.โนนสัง</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+const fontLink = document.createElement('link');
+fontLink.rel = 'stylesheet';
+fontLink.href = 'https://' + 'fonts.' + 'googleapis' + '.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap';
+document.head.appendChild(fontLink);
+
+document.fonts.ready.then(function() {
+  if (typeof wardChart !== 'undefined') wardChart.update();
+  if (typeof admitChart !== 'undefined') admitChart.update();
+  if (typeof diseaseChart !== 'undefined') diseaseChart.update();
+});
+</script>
 
   <style>
     :root {
@@ -306,14 +318,7 @@
       </div>
     </div>
   </div>
-  const fontLink = document.createElement('link');
-fontLink.rel = 'stylesheet';
-fontLink.href = 'https://' + 'fonts.' + 'googleapis' + '.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap';
-document.head.appendChild(fontLink);
-
-if (typeof Chart !== 'undefined') {
-  Chart.defaults.font.family = "'Noto Sans Thai', sans-serif";
-}
+  
   <script src="app.js"></script>
 </body>
 </html>
